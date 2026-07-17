@@ -20,15 +20,18 @@ class Program
         builder.Logging.AddConsole(); 
 
         // Channels
-        var channel = Channel.CreateUnbounded<FileChangeEvent>();
-        builder.Services.AddSingleton(channel.Writer);
-        builder.Services.AddSingleton(channel.Reader);
+        var fileChangeEventChannel = Channel.CreateUnbounded<FileChangeEvent>();
+        builder.Services.AddSingleton(fileChangeEventChannel.Writer);
+        builder.Services.AddSingleton(fileChangeEventChannel.Reader);
 
-        // Minimal configuration mock for testing Prompt 1
+        var gitDiffResultChannel = Channel.CreateUnbounded<GitDiffResult>();
+        builder.Services.AddSingleton(gitDiffResultChannel.Writer);
+        builder.Services.AddSingleton(gitDiffResultChannel.Reader);
+
+        // Minimal configuration mock for testing
         var config = new WingmanConfig();
         config.Watch.Extensions = new List<string> { ".cs", ".py", ".ts", ".js", ".go" };
         
-        // Very basic CLI parsing to get the watched directory
         if (args.Length >= 2 && args[0] == "watch")
         {
             config.Watch.Directories.Add(Path.GetFullPath(args[1]));
@@ -42,8 +45,8 @@ class Program
 
         // Service Registration
         builder.Services.AddHostedService<FileWatcherService>();
+        builder.Services.AddHostedService<GitDiffExtractor>();
 
-        builder.Services.AddSingleton<GitDiffExtractor>();
         builder.Services.AddSingleton<ContextAssembler>();
         builder.Services.AddSingleton<SandboxEngine>();
         builder.Services.AddSingleton<TelemetryService>();
