@@ -37,6 +37,10 @@ class Program
         builder.Services.AddSingleton(testSpecificationChannel.Writer);
         builder.Services.AddSingleton(testSpecificationChannel.Reader);
 
+        var testResultChannel = Channel.CreateUnbounded<List<TestResult>>();
+        builder.Services.AddSingleton(testResultChannel.Writer);
+        builder.Services.AddSingleton(testResultChannel.Reader);
+
         // Minimal configuration mock for testing
         var config = new WingmanConfig();
         config.Watch.Extensions = new List<string> { ".cs", ".py", ".ts", ".js", ".go" };
@@ -57,8 +61,8 @@ class Program
         builder.Services.AddHostedService<GitDiffExtractor>();
         builder.Services.AddHostedService<ContextAssembler>();
         builder.Services.AddHostedService<OpenAiClient>();
+        builder.Services.AddHostedService<Wingman.Sandbox.SandboxEngine>();
 
-        builder.Services.AddSingleton<SandboxEngine>();
         builder.Services.AddSingleton<TelemetryService>();
         
         builder.Services.AddTransient<RateLimiterHandler>();
