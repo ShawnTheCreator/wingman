@@ -28,6 +28,10 @@ class Program
         builder.Services.AddSingleton(gitDiffResultChannel.Writer);
         builder.Services.AddSingleton(gitDiffResultChannel.Reader);
 
+        var contextPayloadChannel = Channel.CreateUnbounded<ContextPayload>();
+        builder.Services.AddSingleton(contextPayloadChannel.Writer);
+        builder.Services.AddSingleton(contextPayloadChannel.Reader);
+
         // Minimal configuration mock for testing
         var config = new WingmanConfig();
         config.Watch.Extensions = new List<string> { ".cs", ".py", ".ts", ".js", ".go" };
@@ -46,8 +50,8 @@ class Program
         // Service Registration
         builder.Services.AddHostedService<FileWatcherService>();
         builder.Services.AddHostedService<GitDiffExtractor>();
+        builder.Services.AddHostedService<ContextAssembler>();
 
-        builder.Services.AddSingleton<ContextAssembler>();
         builder.Services.AddSingleton<SandboxEngine>();
         builder.Services.AddSingleton<TelemetryService>();
         
