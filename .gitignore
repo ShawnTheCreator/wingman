@@ -1,0 +1,16 @@
+# .NET Core
+bin/
+obj/
+
+# Visual Studio Code
+.vscode/
+
+# Visual Studio
+.vs/
+*.user
+
+# Ignore scratch temp directories
+.scratch/
+
+# Mac
+.DS_Store

@@ -1,0 +1,19 @@
+watch:
+  directories: []
+  extensions: []
+  exclude: []
+api:
+  model: gpt-5.6
+  maxTokens: 2048
+  temperature: 0.2
+  rateLimitRpm: 10
+sandbox:
+  timeoutSeconds: 30
+  memoryLimitMb: 512
+  allowedLanguages: []
+ui:
+  theme: dark
+  animationSpeed: normal
+telemetry:
+  enabled: false
+  endpoint: ''
