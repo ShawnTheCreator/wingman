@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Wingman.Models;
 using Wingman.Services;
 using Wingman.Config;
+using Wingman.Resilience;
 
 namespace Wingman;
 
@@ -32,6 +33,10 @@ class Program
         builder.Services.AddSingleton(contextPayloadChannel.Writer);
         builder.Services.AddSingleton(contextPayloadChannel.Reader);
 
+        var testSpecificationChannel = Channel.CreateUnbounded<List<TestSpecification>>();
+        builder.Services.AddSingleton(testSpecificationChannel.Writer);
+        builder.Services.AddSingleton(testSpecificationChannel.Reader);
+
         // Minimal configuration mock for testing
         var config = new WingmanConfig();
         config.Watch.Extensions = new List<string> { ".cs", ".py", ".ts", ".js", ".go" };
@@ -51,11 +56,16 @@ class Program
         builder.Services.AddHostedService<FileWatcherService>();
         builder.Services.AddHostedService<GitDiffExtractor>();
         builder.Services.AddHostedService<ContextAssembler>();
+        builder.Services.AddHostedService<OpenAiClient>();
 
         builder.Services.AddSingleton<SandboxEngine>();
         builder.Services.AddSingleton<TelemetryService>();
         
-        builder.Services.AddHttpClient<OpenAiClient>();
+        builder.Services.AddTransient<RateLimiterHandler>();
+        
+        builder.Services.AddHttpClient<OpenAiClient>()
+            .AddHttpMessageHandler<RateLimiterHandler>()
+            .AddWingmanResilience();
 
         var app = builder.Build();
         
