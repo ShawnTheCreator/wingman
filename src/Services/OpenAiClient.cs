@@ -10,6 +10,7 @@ namespace Wingman.Services;
 
 public class OpenAiClient : BackgroundService
 {
+    private readonly TelemetryService _telemetry;
     private readonly ILogger<OpenAiClient> _logger;
     private readonly HttpClient _httpClient;
     private readonly ChannelReader<ContextPayload> _inputChannel;
@@ -21,8 +22,10 @@ public class OpenAiClient : BackgroundService
         ILogger<OpenAiClient> logger,
         HttpClient httpClient,
         ChannelReader<ContextPayload> inputChannel,
-        ChannelWriter<List<TestSpecification>> outputChannel)
+        ChannelWriter<List<TestSpecification>> outputChannel,
+        TelemetryService telemetry)
     {
+        _telemetry = telemetry;
         _logger = logger;
         _httpClient = httpClient;
         _inputChannel = inputChannel;
@@ -48,7 +51,11 @@ public class OpenAiClient : BackgroundService
         {
             try
             {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
                 var tests = await ProcessPayloadAsync(payload, stoppingToken);
+                sw.Stop();
+                _telemetry.ApiDuration = sw.Elapsed;
+                _telemetry.UpdateStage(PipelineStage.Sandboxing, payload.ModifiedFile);
                 if (tests.Any())
                 {
                     _logger.LogInformation("OpenAI API returned {count} tests for {file}", tests.Count, payload.ModifiedFile);

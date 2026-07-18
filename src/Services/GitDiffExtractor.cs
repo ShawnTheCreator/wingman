@@ -9,6 +9,7 @@ namespace Wingman.Services;
 
 public class GitDiffExtractor : BackgroundService
 {
+    private readonly TelemetryService _telemetry;
     private readonly ILogger<GitDiffExtractor> _logger;
     private readonly ChannelReader<FileChangeEvent> _inputChannel;
     private readonly ChannelWriter<GitDiffResult> _outputChannel;
@@ -16,8 +17,10 @@ public class GitDiffExtractor : BackgroundService
     public GitDiffExtractor(
         ILogger<GitDiffExtractor> logger,
         ChannelReader<FileChangeEvent> inputChannel,
-        ChannelWriter<GitDiffResult> outputChannel)
+        ChannelWriter<GitDiffResult> outputChannel,
+        TelemetryService telemetry)
     {
+        _telemetry = telemetry;
         _logger = logger;
         _inputChannel = inputChannel;
         _outputChannel = outputChannel;

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wingman.Models;
 using Wingman.Sandbox.Runners;
+using Wingman.Services;
 
 namespace Wingman.Sandbox;
 
@@ -11,15 +12,18 @@ public class SandboxEngine : BackgroundService
     private readonly ILogger<SandboxEngine> _logger;
     private readonly ChannelReader<List<TestSpecification>> _inputChannel;
     private readonly ChannelWriter<List<TestResult>> _outputChannel;
+    private readonly Wingman.Services.TelemetryService _telemetry;
 
     public SandboxEngine(
         ILogger<SandboxEngine> logger,
         ChannelReader<List<TestSpecification>> inputChannel,
-        ChannelWriter<List<TestResult>> outputChannel)
+        ChannelWriter<List<TestResult>> outputChannel,
+        Wingman.Services.TelemetryService telemetry)
     {
         _logger = logger;
         _inputChannel = inputChannel;
         _outputChannel = outputChannel;
+        _telemetry = telemetry;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -32,6 +36,9 @@ public class SandboxEngine : BackgroundService
                 try
                 {
                     var result = await ExecuteTestAsync(spec, stoppingToken);
+                    _telemetry.LastResult = result;
+                    _telemetry.UpdateStage(PipelineStage.Result, spec.Name);
+                    _telemetry.AddHistory(new TelemetrySession { Time = DateTimeOffset.Now.ToString("HH:mm:ss"), File = spec.Name, Passed = result.Passed, Details = result.Passed ? "PASS" : "FAIL" });
                     results.Add(result);
                     _logger.LogInformation("Sandbox result for {test}: {status}", spec.Name, result.Passed ? "PASS" : "FAIL");
                 }
@@ -63,22 +70,22 @@ public class SandboxEngine : BackgroundService
             var lang = spec.Language.ToLowerInvariant();
             if (lang == "csharp")
             {
-                var runner = new CSharpRunner(_logger);
+                var runner = new Wingman.Sandbox.Runners.CSharpRunner(_logger);
                 return await runner.RunAsync(spec, baseDir, cts.Token);
             }
             else if (lang == "python")
             {
-                var runner = new PythonRunner(_logger);
+                var runner = new Wingman.Sandbox.Runners.PythonRunner(_logger);
                 return await runner.RunAsync(spec, baseDir, cts.Token);
             }
             else if (lang == "typescript" || lang == "javascript")
             {
-                var runner = new TypeScriptRunner(_logger);
+                var runner = new Wingman.Sandbox.Runners.TypeScriptRunner(_logger);
                 return await runner.RunAsync(spec, baseDir, cts.Token);
             }
             else if (lang == "go")
             {
-                var runner = new GoRunner(_logger);
+                var runner = new Wingman.Sandbox.Runners.GoRunner(_logger);
                 return await runner.RunAsync(spec, baseDir, cts.Token);
             }
             else

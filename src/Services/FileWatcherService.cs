@@ -11,6 +11,7 @@ namespace Wingman.Services;
 
 public class FileWatcherService : BackgroundService
 {
+    private readonly TelemetryService _telemetry;
     private readonly ILogger<FileWatcherService> _logger;
     private readonly WingmanConfig _config;
     private readonly ChannelWriter<FileChangeEvent> _channelWriter;
@@ -21,8 +22,10 @@ public class FileWatcherService : BackgroundService
     public FileWatcherService(
         ILogger<FileWatcherService> logger,
         IOptions<WingmanConfig> config,
-        ChannelWriter<FileChangeEvent> channelWriter)
+        ChannelWriter<FileChangeEvent> channelWriter,
+        TelemetryService telemetry)
     {
+        _telemetry = telemetry;
         _logger = logger;
         _config = config.Value;
         _channelWriter = channelWriter;
@@ -113,6 +116,7 @@ public class FileWatcherService : BackgroundService
 
         if (_channelWriter.TryWrite(ev))
         {
+            _telemetry.UpdateStage(PipelineStage.Diffing, fullPath);
             _logger.LogInformation("Event: {type} {path}", changeType, fullPath);
         }
     }

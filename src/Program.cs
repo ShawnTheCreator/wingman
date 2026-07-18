@@ -18,8 +18,9 @@ class Program
 
         // Logging
         builder.Logging.ClearProviders();
-        builder.Logging.AddConsole(); 
-
+        builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
+        builder.Logging.AddFilter("Wingman", LogLevel.Warning);
+        
         // Channels
         var fileChangeEventChannel = Channel.CreateUnbounded<FileChangeEvent>();
         builder.Services.AddSingleton(fileChangeEventChannel.Writer);
@@ -62,6 +63,7 @@ class Program
         builder.Services.AddHostedService<ContextAssembler>();
         builder.Services.AddHostedService<OpenAiClient>();
         builder.Services.AddHostedService<Wingman.Sandbox.SandboxEngine>();
+        builder.Services.AddHostedService<Wingman.UI.TuiDashboard>();
 
         builder.Services.AddSingleton<TelemetryService>();
         

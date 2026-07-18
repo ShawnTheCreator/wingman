@@ -8,6 +8,7 @@ namespace Wingman.Services;
 
 public class ContextAssembler : BackgroundService
 {
+    private readonly TelemetryService _telemetry;
     private readonly ILogger<ContextAssembler> _logger;
     private readonly ChannelReader<GitDiffResult> _inputChannel;
     private readonly ChannelWriter<ContextPayload> _outputChannel;
@@ -15,8 +16,10 @@ public class ContextAssembler : BackgroundService
     public ContextAssembler(
         ILogger<ContextAssembler> logger,
         ChannelReader<GitDiffResult> inputChannel,
-        ChannelWriter<ContextPayload> outputChannel)
+        ChannelWriter<ContextPayload> outputChannel,
+        TelemetryService telemetry)
     {
+        _telemetry = telemetry;
         _logger = logger;
         _inputChannel = inputChannel;
         _outputChannel = outputChannel;
@@ -28,6 +31,7 @@ public class ContextAssembler : BackgroundService
         {
             try
             {
+                _telemetry.UpdateStage(PipelineStage.ApiCall, diff.FilePath);
                 var payload = AssembleContext(diff);
                 if (payload != null)
                 {
